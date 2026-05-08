@@ -40,6 +40,10 @@ export default function VideoPlayer({ videoId }) {
         setLevels(availableLevels);
       });
 
+      hls.on(Hls.Events.ERROR, (event, data) => {
+        console.error("HLS ERROR", data);
+      });
+
       return () => {
         hls.destroy();
       };
