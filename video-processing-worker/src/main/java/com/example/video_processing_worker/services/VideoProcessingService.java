@@ -61,7 +61,6 @@ public class VideoProcessingService {
                         throw new RuntimeException(e);
                     }
                 });
-        deleteDirectory(outputDir.getParent());
     }
 
     private void runFfmpeg(String input, Path outputDir, String scale) throws Exception {
