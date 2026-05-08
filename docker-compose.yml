@@ -1,5 +1,3 @@
-version: "3.9"
-
 services:
 
   minio:
@@ -22,13 +20,19 @@ services:
     container_name: mysql
     environment:
       MYSQL_ROOT_PASSWORD: 1234
-      MYSQL_DATABASE: videodb
+      MYSQL_DATABASE: video_app
     ports:
       - "3307:3306"
     volumes:
       - mysql-data:/var/lib/mysql
     networks:
       - video-network
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -p1234 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
 
   redis:
     image: redis:latest
@@ -47,20 +51,43 @@ services:
     networks:
       - video-network
 
-  video-app:
-    image: video-backend:1.6
-    container_name: video-app
+  video-upload-service:
+    build:
+      context: ./video-upload-service
+    image: video-upload-service:1.0
+    container_name: video-upload-service
     depends_on:
-      - mysql
-      - redis
-      - rabbitmq
-      - minio
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+      minio:
+        condition: service_started
     ports:
       - "8080:8080"
     environment:
       SPRING_PROFILES_ACTIVE: docker
-    volumes:
-      - ./video-backend/uploads:/app/uploads
+    networks:
+      - video-network
+
+  video-processing-worker:
+    build: 
+      context: ./video-processing-worker
+    image: video-processing-worker:1.0
+    container_name: video-processing-worker
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+      minio:
+        condition: service_started
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
     networks:
       - video-network
 
